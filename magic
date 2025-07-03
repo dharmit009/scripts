@@ -1,0 +1,684 @@
+#!/bin/bash
+
+# server_health_report.sh
+# This script generates a comprehensive HTML report on the Linux server's health and maintenance status.
+# It's designed to provide easily understandable information for shareholders and customers,
+# including PHP status, tabular data, styling, printability, and basic graphs.
+# This script is designed to be run by a regular user.
+#
+# If you encounter "Syntax error: '(' unexpected" or similar issues, please run the script explicitly with bash:
+# bash ./server_health_report.sh
+
+# --- Configuration ---
+REPORT_DIR="$HOME/reports" # Directory to save reports
+REPORT_FILE="$REPORT_DIR/server_health_report_$(date +%Y%m%d_%H%M%S).html" # Report file with timestamp
+
+# --- Functions ---
+
+# Function to print HTML header
+print_html_header() {
+    echo "<!DOCTYPE html>"
+    echo "<html lang='en'>"
+    echo "<head>"
+    echo "    <meta charset='UTF-8'>"
+    echo "    <meta name='viewport' content='width=device-width, initial-scale=1.0'>"
+    echo "    <title>Server Health Report - $(hostname)</title>"
+    echo "    <script src='https://cdn.tailwindcss.com'></script>"
+    echo "    <script src='https://cdn.jsdelivr.net/npm/chart.js'></script>"
+    echo "    <style>"
+    echo "        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');"
+    echo "        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; color: #1f2937; line-height: 1.7; }"
+    echo "        .container { max-width: 96%; margin: 2rem auto; padding: 2.5rem; background-color: #ffffff; border-radius: 0.75rem; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15); }"
+    echo "        h1, h2, h3 { color: #111827; margin-bottom: 1rem; }"
+    echo "        h1 { font-size: 3.8rem; font-weight: 700; text-align: center; margin-bottom: 2rem; }"
+    echo "        h2 { font-size: 2.6rem; font-weight: 600; border-bottom: 2px solid #e5e7eb; padding-bottom: 1rem; margin-top: 4rem; margin-bottom: 2rem; }"
+    echo "        h3 { font-size: 2.1rem; font-weight: 600; margin-top: 2.5rem; margin-bottom: 1.5rem; }"
+    echo "        table { width: 100%; border-collapse: collapse; margin-top: 1.8rem; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); }"
+    echo "        th, td { padding: 1.2rem; text-align: left; border-bottom: 1px solid #e5e7eb; }"
+    echo "        th { background-color: #eef2f6; font-weight: 600; }"
+    echo "        tr:hover { background-color: #f6f8fa; }"
+    echo "        pre { background-color: #1f2937; color: #e5e7eb; padding: 1.3rem; border-radius: 0.5rem; overflow-x: auto; margin-top: 1.6rem; font-size: 0.95rem; }"
+    echo "        .explanation { background-color: #e0f7fa; border-left: 5px solid #00acc1; padding: 1.2rem; margin-bottom: 1.8rem; border-radius: 0.5rem; color: #00796b; font-style: italic; }"
+    echo "        .section { margin-bottom: 4.5rem; padding-bottom: 2.5rem; }"
+    echo "        .chart-container { width: 100%; max-width: 750px; margin: 2.5rem auto; padding: 1.2rem; background-color: #f9fafb; border-radius: 0.8rem; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08); }"
+    echo "        p { font-size: 1.15rem; margin-bottom: 1.2rem; }"
+
+
+    echo "        .cover-page { "
+    echo "            display: flex; "
+    echo "            flex-direction: column; "
+    echo "            justify-content: center; "
+    echo "            align-items: flex-start; /* Left align */"
+    echo "            min-height: 98vh; "
+    echo "            text-align: left; /* Left align */"
+    echo "            background-color: #e0f2fe; "
+    echo "            border-radius: 1.2rem; "
+    echo "            padding: 6rem 8rem; /* More horizontal padding */"
+    echo "            margin-bottom: 5rem; "
+    echo "            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3); "
+    echo "            position: relative; "
+    echo "            overflow: hidden; "
+    echo "        }"
+    echo "        .cover-page h1 { "
+    echo "            font-size: 6.5rem; /* Even larger title */"
+    echo "            color: #1a202c; "
+    echo "            margin-bottom: 2.8rem; "
+    echo "            line-height: 1.1; "
+    echo "            text-shadow: 3px 3px 6px rgba(0,0,0,0.15); "
+    echo "            text-align: left; /* Ensure title is left aligned */"
+    echo "        }"
+    echo "        .cover-page .subtitle { "
+    echo "            font-size: 3rem; /* Larger subtitle */"
+    echo "            color: #2d3748; "
+    echo "            margin-bottom: 4rem; "
+    echo "            text-align: left; /* Ensure subtitle is left aligned */"
+    echo "        }"
+    echo "        .cover-page p { "
+    echo "            font-size: 1.8rem; "
+    echo "            color: #4a5568; "
+    echo "            margin-bottom: 1.2rem; "
+    echo "            text-align: left; /* Ensure paragraphs are left aligned */"
+    echo "        }"
+    echo "        .cover-page .report-footer { "
+    echo "            position: absolute; "
+    echo "            bottom: 2.5rem; "
+    echo "            left: 50%; "
+    echo "            transform: translateX(-50%); "
+    echo "            width: 100%; "
+    echo "            text-align: center; "
+    echo "            font-size: 1rem; "
+    echo "            color: #6b7280; "
+    echo "        }"
+
+    echo "        @media print {"
+    echo "            body { background-color: #ffffff; color: #000000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }"
+    echo "            .container { box-shadow: none; border: none; padding: 0; margin: 0; max-width: 100%; }"
+    echo "            .section { page-break-before: always; margin-bottom: 0; padding-bottom: 0; }"
+    echo "            .cover-page { page-break-after: always; background-color: #ffffff; box-shadow: none; border-radius: 0; padding: 2rem; min-height: 100vh; }"
+    echo "            .cover-page h1 { font-size: 3.5rem; text-align: center; }"
+    echo "            .cover-page .subtitle { font-size: 1.8rem; text-align: center; }"
+    echo "            .cover-page p { font-size: 1.1rem; text-align: center; }"
+    echo "            .cover-page .report-footer { display: none; }" # Hide footer in print
+    echo "            h1, h2, h3 { color: #000000; }"
+    echo "            table, pre { background-color: #ffffff; color: #000000; border: 1px solid #ddd; }"
+    echo "            th { background-color: #f0f0f0; }"
+    echo "            .explanation { background-color: #e0e0e0; border-color: #888; color: #333; }"
+    echo "            .chart-container { page-break-inside: avoid; }"
+    echo "        }"
+    echo "    </style>"
+    echo "</head>"
+    echo "<body class='p-4'>"
+    echo "    <div class='container'>"
+}
+
+# Function to print HTML footer
+print_html_footer() {
+    echo "    </div>"
+    echo "</body>"
+    echo "</html>"
+}
+
+# Function to print a section header in HTML
+print_html_section_header() {
+    echo "<div class='section'>"
+    echo "    <h2 class='text-2xl font-semibold mb-4'>$1</h2>"
+}
+
+# Function to close a section div
+close_html_section() {
+    echo "</div>"
+}
+
+# Function to explain a section in HTML
+explain_html_section() {
+    echo "    <p class='explanation'>Explanation: $1</p>"
+}
+
+# Global variable to track sudo access
+HAS_SUDO_ACCESS=false
+
+# Function to check for sudo access
+# Returns 0 if sudo access is available (passwordless or after prompt), 1 otherwise.
+perform_sudo_check() {
+    # Check if sudo is available and if the user can run commands without a password
+    sudo -n true >/dev/null 2>&1
+    if [ $? -eq 0 ]; then
+        HAS_SUDO_ACCESS=true
+        return 0 # Passwordless sudo available
+    else
+        # If passwordless sudo is not available, try a dummy sudo command to prompt for password
+        echo "Attempting to get sudo access for a more comprehensive scan of web server configurations."
+        echo "This is optional. If prompted, you can enter your password or press Ctrl+C to skip."
+        sudo true >/dev/null 2>&1
+        if [ $? -eq 0 ]; then
+            HAS_SUDO_ACCESS=true
+            return 0 # Sudo access granted with password
+        else
+            HAS_SUDO_ACCESS=false
+            return 1 # Sudo access not granted
+        fi
+    fi
+}
+
+
+# --- Main Script ---
+
+echo "Generating Server Health and Maintenance Report..."
+
+# Perform sudo check once at the beginning
+perform_sudo_check
+
+# Create the reports directory if it doesn't exist
+mkdir -p "$REPORT_DIR"
+if ! mkdir -p "$REPORT_DIR"; then # SC2181: Check exit code directly
+    echo "Error: Could not create report directory '$REPORT_DIR'. Please check permissions."
+    exit 1
+fi
+
+echo "Report will be saved to: $REPORT_FILE"
+echo ""
+
+{ # Start of output redirection to file
+
+    print_html_header
+
+    # Cover Page
+    echo "<div class='cover-page'>"
+    echo "    <h1>Server Health and Maintenance Report</h1>"
+    echo "    <p class='subtitle'>Comprehensive Overview for Stakeholders and Customers</p>"
+    echo "    <p><strong>Server Hostname:</strong> $(hostname)</p>"
+    echo "    <p><strong>Operating System:</strong> $(lsb_release -d 2>/dev/null | cut -f2 || grep PRETTY_NAME /etc/os-release | cut -d'=' -f2 | tr -d '"')</p>" # SC2002: Useless cat
+    echo "    <p><strong>Kernel Version:</strong> $(uname -r)</p>"
+    echo "    <p><strong>Date of Report:</strong> $(date +"%B %d, %Y")</p>"
+    echo "    <div class='report-footer'>CONFIDENTIAL - INTERNAL USE ONLY</div>"
+    echo "</div>"
+
+
+    # 1. System Uptime & Load
+    print_html_section_header "1. System Uptime & Load"
+    explain_html_section "This shows how long the server has been running continuously without a reboot, indicating its stability. The 'load average' gives an idea of how busy the server's CPU is; lower numbers are better."
+    echo "<pre>$(uptime)</pre>"
+    close_html_section
+
+    # 2. Disk Space Usage
+    print_html_section_header "2. Disk Space Usage"
+    explain_html_section "This section shows how much storage space is being used on the server's hard drives. It's crucial for ensuring we have enough space for data, applications, and future growth, preventing performance issues or data loss."
+    echo "<table>"
+    echo "    <thead><tr><th>Filesystem</th><th>Total Size</th><th>Used</th><th>Available</th><th>Use%</th><th>Mounted on</th></tr></thead>"
+    echo "    <tbody>"
+    df -h | grep -E "Filesystem|/dev/|/var/|/tmp/|/home/|/opt/" | tail -n +2 | while read -r fs size used avail usep mountedon; do
+        echo "        <tr><td>$fs</td><td>$size</td><td>$used</td><td>$avail</td><td>$usep</td><td>$mountedon</td></tr>"
+    done
+    echo "    </tbody>"
+    echo "</table>"
+
+    # Data for Disk Usage Chart
+    DISK_USAGE_DATA=$(df -h --output=source,pcent 2>/dev/null | grep -E "/dev/" | awk '{print "{ label: \""$1"\", value: "$2" },"}' | tr -d '%')
+    echo "<div class='chart-container'><canvas id='diskUsageChart'></canvas></div>"
+    echo "<script>"
+    echo "document.addEventListener('DOMContentLoaded', function() {"
+    echo "    const diskData = ["
+    echo "${DISK_USAGE_DATA}"
+    echo "    ];"
+    echo "    const diskLabels = diskData.map(d => d.label);"
+    echo "    const diskValues = diskData.map(d => d.value);"
+    echo "    const diskCtx = document.getElementById('diskUsageChart').getContext('2d');"
+    echo "    new Chart(diskCtx, {"
+    echo "        type: 'bar',"
+    echo "        data: {"
+    echo "            labels: diskLabels,"
+    echo "            datasets: [{"
+    echo "                label: 'Disk Usage (%)',"
+    echo "                data: diskValues,"
+    echo "                backgroundColor: 'rgba(54, 162, 235, 0.6)',"
+    echo "                borderColor: 'rgba(54, 162, 235, 1)',"
+    echo "                borderWidth: 1"
+    echo "            }]"
+    echo "        },"
+    echo "        options: {"
+    echo "            responsive: true,"
+    echo "            plugins: { title: { display: true, text: 'Disk Space Usage' } },"
+    echo "            scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: 'Usage %' } } }"
+    echo "        }"
+    echo "    });"
+    echo "});"
+    echo "</script>"
+    close_html_section
+
+    # 3. Memory (RAM) Usage and Cache Status (Merged)
+    print_html_section_header "3. Memory (RAM) Usage and Cache Status"
+    explain_html_section "This section indicates how much of the server's active memory (RAM) is currently in use, including memory dedicated to disk caching (buffer/cache). Sufficient memory is vital for smooth application performance and responsiveness. A healthy cache significantly improves performance by storing frequently accessed data in faster memory, reducing disk I/O."
+    echo "<table>"
+    echo "    <thead><tr><th>Metric</th><th>Value</th></tr></thead>"
+    echo "    <tbody>"
+    free -h | grep -E "^Mem:" | while read -r _ total used free shared buffcache available; do
+        echo "        <tr><td>Total Memory</td><td>$total</td></tr>"
+        echo "        <tr><td>Used Memory</td><td>$used</td></tr>"
+        echo "        <tr><td>Free Memory</td><td>$free</td></tr>"
+        echo "        <tr><td>Shared Memory</td><td>$shared</td></tr>"
+        echo "        <tr><td>Buffer/Cache Memory</td><td>$buffcache</td></tr>"
+        echo "        <tr><td>Available Memory</td><td>$available</td></tr>"
+    done
+    echo "    </tbody>"
+    echo "</table>"
+
+    # Data for Memory Usage Chart (updated to include Buffer/Cache)
+    MEM_TOTAL=$(free -m | awk '/Mem:/ {print $2}' 2>/dev/null)
+    MEM_USED=$(free -m | awk '/Mem:/ {print $3}' 2>/dev/null)
+    MEM_FREE=$(free -m | awk '/Mem:/ {print $4}' 2>/dev/null)
+    MEM_BUFFER_CACHE=$(free -m | awk '/Mem:/ {print $6}' 2>/dev/null)
+
+    echo "<div class='chart-container'><canvas id='memoryUsageChart'></canvas></div>"
+    echo "<script>"
+    echo "document.addEventListener('DOMContentLoaded', function() {"
+    echo "    const memData = {"
+    echo "        total: ${MEM_TOTAL:-0}," # Default to 0 if command fails
+    echo "        used: ${MEM_USED:-0},"
+    echo "        free: ${MEM_FREE:-0},"
+    echo "        bufferCache: ${MEM_BUFFER_CACHE:-0}"
+    echo "    };"
+    echo "    const memCtx = document.getElementById('memoryUsageChart').getContext('2d');"
+    echo "    new Chart(memCtx, {"
+    echo "        type: 'pie',"
+    echo "        data: {"
+    echo "            labels: ['Used', 'Free', 'Buffer/Cache'],"
+    echo "            datasets: [{"
+    echo "                data: [memData.used, memData.free, memData.bufferCache],"
+    echo "                backgroundColor: ['rgba(255, 99, 132, 0.6)', 'rgba(75, 192, 192, 0.6)', 'rgba(255, 206, 86, 0.6)'],"
+    echo "                borderColor: ['rgba(255, 99, 132, 1)', 'rgba(75, 192, 192, 1)', 'rgba(255, 206, 86, 1)'],"
+    echo "                borderWidth: 1"
+    echo "            }]"
+    echo "        },"
+    echo "        options: {"
+    echo "            responsive: true,"
+    echo "            plugins: { title: { display: true, text: 'Memory Usage (MB)' } }"
+    echo "        }"
+    echo "    });"
+    echo "});"
+    echo "</script>"
+    close_html_section
+
+    # 4. Server Performance Overview
+    print_html_section_header "4. Server Performance Overview"
+    explain_html_section "This section provides a snapshot of the server's recent performance, focusing on key indicators like CPU utilization and disk activity. These metrics help assess how efficiently the server is handling its workload."
+
+    echo "<h3>CPU Utilization (Last 1 second average):</h3>"
+    CPU_TABLE_HEADERS="<th>%user</th><th>%nice</th><th>%sys</th><th>%iowait</th><th>%irq</th><th>%soft</th><th>%steal</th><th>%guest</th><th>%gnice</th><th>%idle</th>"
+    CPU_TABLE_DATA=""
+
+    if command -v mpstat > /dev/null 2>&1; then
+        CPU_STATS_RAW=$(mpstat 1 1 2>/dev/null | tail -n 1)
+        if [ -n "$CPU_STATS_RAW" ]; then
+            CPU_TABLE_DATA="        <tr>"
+            CPU_TABLE_DATA="${CPU_TABLE_DATA}$(echo "$CPU_STATS_RAW" | awk '{print "<td>"$3"</td><td>"$4"</td><td>"$5"</td><td>"$6"</td><td>"$7"</td><td>"$8"</td><td>"$9"</td><td>"$10"</td><td>"$11"</td><td>"$12"</td>"}')"
+            CPU_TABLE_DATA="${CPU_TABLE_DATA}</tr>"
+        else
+            CPU_TABLE_DATA="        <tr><td colspan='10'>N/A</td></tr>" # Changed to N/A
+        fi
+    else
+        CPU_STATS_RAW=$(top -bn1 | grep "Cpu(s)" 2>/dev/null)
+        if [ -n "$CPU_STATS_RAW" ]; then
+            USER_CPU=$(echo "$CPU_STATS_RAW" | awk -F', ' '{print $1}' | awk '{print $2}')
+            SYS_CPU=$(echo "$CPU_STATS_RAW" | awk -F', ' '{print $2}' | awk '{print $1}')
+            NICE_CPU=$(echo "$CPU_STATS_RAW" | awk -F', ' '{print $3}' | awk '{print $1}')
+            IDLE_CPU=$(echo "$CPU_STATS_RAW" | awk -F', ' '{print $4}' | awk '{print $1}')
+            IOWAIT_CPU=$(echo "$CPU_STATS_RAW" | awk -F', ' '{print $5}' | awk '{print $1}')
+            IRQ_CPU=$(echo "$CPU_STATS_RAW" | awk -F', ' '{print $6}' | awk '{print $1}')
+            SOFTIRQ_CPU=$(echo "$CPU_STATS_RAW" | awk -F', ' '{print $7}' | awk '{print $1}')
+            STEAL_CPU=$(echo "$CPU_STATS_RAW" | awk -F', ' '{print $8}' | awk '{print $1}')
+
+            CPU_TABLE_HEADERS="<th>%user</th><th>%sys</th><th>%nice</th><th>%idle</th><th>%iowait</th><th>%irq</th><th>%soft</th><th>%steal</th>"
+            CPU_TABLE_DATA="        <tr><td>$USER_CPU</td><td>$SYS_CPU</td><td>$NICE_CPU</td><td>$IDLE_CPU</td><td>$IOWAIT_CPU</td><td>$IRQ_CPU</td><td>$SOFTIRQ_CPU</td><td>$STEAL_CPU</td></tr>"
+        else
+            CPU_TABLE_DATA="        <tr><td colspan='8'>N/A</td></tr>" # Changed to N/A
+        fi
+    fi
+    echo "<table>"
+    echo "    <thead><tr>${CPU_TABLE_HEADERS}</tr></thead>"
+    echo "    <tbody>"
+    echo -e "${CPU_TABLE_DATA}"
+    echo "    </tbody>"
+    echo "</table>"
+
+    echo "<h3>Disk I/O Statistics (Last 1 second average):</h3>"
+    DISK_IO_TABLE_HEADERS="<th>Device</th><th>tps</th><th>kB_read/s</th><th>kB_wrtn/s</th>"
+    DISK_IO_TABLE_DATA=""
+
+    if command -v iostat > /dev/null 2>&1; then
+        DISK_IO_RAW=$(iostat -d 1 1 2>/dev/null | tail -n +4)
+        if [ -n "$DISK_IO_RAW" ]; then
+            while read -r device tps kbreads kbwrtns kbds cds kbread kbwrtn kbds cd; do
+                if [ -n "$device" ]; then
+                    DISK_IO_TABLE_DATA="${DISK_IO_TABLE_DATA}        <tr><td>$device</td><td>$tps</td><td>$kbreads</td><td>$kbwrtns</td></tr>\n"
+                fi
+            done <<< "$DISK_IO_RAW"
+        fi
+    fi
+
+    if [ -n "$DISK_IO_TABLE_DATA" ]; then
+        echo "<table>"
+        echo "    <thead><tr>${DISK_IO_TABLE_HEADERS}</tr></thead>"
+        echo "    <tbody>"
+        echo -e "${DISK_IO_TABLE_DATA}"
+        echo "    </tbody>"
+        echo "</table>"
+    else
+        echo "<p class='text-red-500'>No Disk I/O data available (tool not found or no data).</p>" # Changed message
+    fi
+    close_html_section
+
+    # 5. Top Running Processes (by CPU & Memory)
+    print_html_section_header "5. Top Running Processes (by CPU & Memory)"
+    explain_html_section "This lists the processes currently consuming the most CPU and memory. It helps us quickly identify if any specific application or service is unexpectedly using too many resources, which could impact overall server performance."
+    
+    echo "<h3>Top 5 processes by CPU usage:</h3>"
+    CPU_PROCESS_DATA=$(ps aux --sort=-%cpu | head -n 6 2>/dev/null)
+    if [ -n "$CPU_PROCESS_DATA" ]; then
+        echo "<table>"
+        echo "    <thead><tr><th>PID</th><th>USER</th><th>%CPU</th><th>%MEM</th><th>COMMAND</th></tr></thead>"
+        echo "    <tbody>"
+        echo "$CPU_PROCESS_DATA" | tail -n +2 | awk '{print "<tr><td>"$2"</td><td>"$1"</td><td>"$3"</td><td>"$4"</td><td>"$11"</td></tr>"}'
+        echo "    </tbody>"
+        echo "</table>"
+    else
+        echo "<p class='text-red-500'>No top CPU processes data available.</p>" # Changed message
+    fi
+
+    echo "<h3>Top 5 processes by Memory usage:</h3>"
+    MEM_PROCESS_DATA=$(ps aux --sort=-%mem | head -n 6 2>/dev/null)
+    if [ -n "$MEM_PROCESS_DATA" ]; then
+        echo "<table>"
+        echo "    <thead><tr><th>PID</th><th>USER</th><th>%CPU</th><th>%MEM</th><th>COMMAND</th></tr></thead>"
+        echo "    <tbody>"
+        echo "$MEM_PROCESS_DATA" | tail -n +2 | awk '{print "<tr><td>"$2"</td><td>"$1"</td><td>"$3"</td><td>"$4"</td><td>"$11"</td></tr>"}'
+        echo "    </tbody>"
+        echo "</table>"
+    else
+        echo "<p class='text-red-500'>No top Memory processes data available.</p>" # Changed message
+    fi
+    close_html_section
+
+    # 6. Network Status (Listening Ports)
+    print_html_section_header "6. Network Status (Listening Ports)"
+    explain_html_section "This shows which network ports are open and actively listening for connections. It confirms that our applications are accessible and helps verify network security by identifying any unexpected open ports."
+    echo "<table>"
+    echo "    <thead><tr><th>Protocol</th><th>Recv-Q</th><th>Send-Q</th><th>Local Address:Port</th><th>Peer Address:Port</th><th>State</th><th>PID/Program name</th></tr></thead>"
+    echo "    <tbody>"
+    ss_output=$(ss -tulnp 2>/dev/null | head -n 11 | tail -n +2)
+    if [ -n "$ss_output" ]; then
+        echo "$ss_output" | while read -r netid state recvq sendq laddr paddr rest; do
+            PROGRAM_NAME=$(echo "$rest" | grep -oP 'users:\(\(\"\K[^"]*' | head -n 1)
+            PID=$(echo "$rest" | grep -oP 'pid=\K[0-9]*' | head -n 1)
+            PID_PROGRAM=""
+            if [ -n "$PID" ] && [ -n "$PROGRAM_NAME" ]; then
+                PID_PROGRAM="${PID}/${PROGRAM_NAME}"
+            elif [ -n "$PROGRAM_NAME" ]; then
+                PID_PROGRAM="$PROGRAM_NAME"
+            elif [ -n "$PID" ]; then
+                PID_PROGRAM="$PID"
+            fi
+            echo "        <tr><td>$netid</td><td>$recvq</td><td>$sendq</td><td>$laddr</td><td>$paddr</td><td>$state</td><td>$PID_PROGRAM</td></tr>"
+        done
+    else
+        echo "        <tr><td colspan='7'>No listening network ports found.</td></tr>" # Changed message
+    fi
+    echo "    </tbody>"
+    echo "</table>"
+    echo "<p class='text-gray-600'>(Showing top 10 listening TCP/UDP ports. Use 'ss -tulnp' for full list.)</p>"
+    close_html_section
+
+    # 7. Installed Packages Overview (APT Only)
+    print_html_section_header "7. Installed Packages Overview"
+    explain_html_section "This provides a summary of the software installed on the server. While a full list is very long, this overview confirms the presence of necessary system components and applications, ensuring our services can run."
+    
+    echo "<p>Package Manager: <strong>APT (Debian/Ubuntu-based)</strong></p>"
+    echo "<p>Total installed packages: <strong>$(dpkg -l | grep -c '^ii' 2>/dev/null || echo 'N/A')</strong></p>"
+    echo "<h3>Recently installed/updated packages (last 10):</h3>"
+    echo "<table>"
+    echo "    <thead><tr><th>Date</th><th>Time</th><th>Command</th></tr></thead>"
+    echo "    <tbody>"
+    APT_HISTORY_CONTENT=""
+    if [ -f "/var/log/apt/history.log" ] && [ -r "/var/log/apt/history.log" ]; then
+        # Use awk to parse blocks of Start-Date and Commandline
+        APT_HISTORY_CONTENT=$(awk '
+            /^Start-Date:/ {
+                date_time = substr($0, index($0, ":")+2);
+                gsub(/ +[0-9]{2}:[0-9]{2}:[0-9]{2}$/, "", date_time); # Remove time for date part
+                date_part = date_time;
+                time_part = substr(date_time, length(date_time)-7); # Extract time part
+            }
+            /^Commandline:/ {
+                cmd_line = substr($0, index($0, ":")+2);
+                print "<tr><td>" date_part "</td><td>" time_part "</td><td>" cmd_line "</td></tr>";
+            }
+        ' /var/log/apt/history.log 2>/dev/null | tail -n 10)
+    fi
+
+    if [ -n "$APT_HISTORY_CONTENT" ]; then
+        echo -e "$APT_HISTORY_CONTENT"
+    else
+        echo "        <tr><td colspan='3'>No recent apt history found.</td></tr>" # Changed message
+    fi
+    echo "    </tbody>"
+    echo "</table>"
+    close_html_section
+
+    # 8. Last System Update (APT Only)
+    print_html_section_header "8. Last System Update"
+    explain_html_section "This shows when the server's software was last updated. Regular updates are critical for security, performance, and accessing the latest features, ensuring the system remains robust and protected against vulnerabilities."
+    echo "<p>"
+    LAST_APT_UPDATE_DATE="N/A"
+    LAST_APT_UPDATE_CMD="N/A"
+    if [ -f "/var/log/apt/history.log" ] && [ -r "/var/log/apt/history.log" ]; then
+        # Get the last "Start-Date" and "Commandline" for an install or upgrade
+        LAST_UPDATE_BLOCK=$(tac /var/log/apt/history.log 2>/dev/null | awk '/^Start-Date:/ {print; found_start=1; next} found_start && /^Commandline:/ {print; exit} !found_start && !/^ / {next}' | tac)
+        
+        if [ -n "$LAST_UPDATE_BLOCK" ]; then
+            LAST_APT_UPDATE_DATE=$(echo "$LAST_UPDATE_BLOCK" | grep "Start-Date:" | cut -d':' -f2- | xargs)
+            LAST_APT_UPDATE_CMD=$(echo "$LAST_UPDATE_BLOCK" | grep "Commandline:" | cut -d':' -f2- | xargs)
+        fi
+    fi
+    echo "Last APT Update Date: <strong>${LAST_APT_UPDATE_DATE}</strong>"
+    echo "Last APT Command: <strong>${LAST_APT_UPDATE_CMD}</strong>"
+    echo "</p>"
+    echo "<p class='text-gray-600'>It is crucial to keep systems regularly updated for security and stability.</p>"
+    close_html_section
+
+    # 9. Running System Services
+    print_html_section_header "9. Running System Services"
+    explain_html_section "This lists the core services and applications that are currently active and running on the server. It confirms that all essential components for our operations are functioning as expected."
+    echo "<table>"
+    echo "    <thead><tr><th>Service</th><th>Description</th><th>Status</th></tr></thead>"
+    echo "    <tbody>"
+    systemctl_output=$(systemctl list-units --type=service --state=running --no-pager 2>/dev/null | head -n 11 | tail -n +2)
+    if [ -n "$systemctl_output" ]; then
+        echo "$systemctl_output" | while read -r unit load active sub description; do
+            if [ -n "$unit" ]; then
+                echo "        <tr><td>$unit</td><td>$description</td><td>$active ($sub)</td></tr>"
+            fi
+        done
+    else
+        echo "        <tr><td colspan='3'>No running services found.</td></tr>" # Changed message
+    fi
+    echo "    </tbody>"
+    echo "</table>"
+    echo "<p class='text-gray-600'>(Showing first 10 running services. Use 'systemctl list-units --type=service --state=running' for full list.)</p>"
+    close_html_section
+
+    # 10. PHP Status
+    print_html_section_header "10. PHP Status"
+    explain_html_section "This section provides information about the PHP installation, which is a common programming language for web applications. It confirms PHP's presence and version, essential for many of our services."
+    if command -v php > /dev/null 2>&1; then
+        echo "<h3>PHP Version:</h3>"
+        echo "<pre>$(php -v | head -n 1 2>/dev/null || echo 'PHP version could not be determined.')</pre>"
+        
+        echo "<h3>PHP-FPM Status (if applicable):</h3>"
+        PHP_FPM_SERVICE=""
+        for svc in php-fpm php8.3-fpm php8.2-fpm php8.1-fpm php8.0-fpm php7.4-fpm; do
+            if systemctl is-active --quiet "$svc" > /dev/null 2>&1; then
+                PHP_FPM_SERVICE="$svc"
+                break
+            fi
+        done
+
+        if [ -n "$PHP_FPM_SERVICE" ]; then
+            echo "<pre>$(systemctl status "$PHP_FPM_SERVICE" 2>/dev/null | grep -E 'Active:|Memory:' || echo 'PHP-FPM service status could not be retrieved.')</pre>" # Changed message
+        else
+            echo "<p>PHP-FPM service not found or not active.</p>"
+        fi
+        
+        echo "<h3>Loaded PHP Modules (first 10):</h3>"
+        echo "<pre>$(php -m 2>/dev/null | head -n 10 || echo 'PHP modules could not be listed.')</pre>"
+
+        echo "<h3>PHP OPcache Status:</h3>"
+        OPCACHE_STATUS=$(php -i 2>/dev/null | grep -E 'opcache.enable|Opcode Caching' | head -n 2)
+        if [ -n "$OPCACHE_STATUS" ]; then
+            echo "<pre>$OPCACHE_STATUS</pre>"
+            OPCACHE_MEM_USAGE=$(php -i 2>/dev/null | grep 'opcache.memory_usage' | head -n 1)
+            if [ -n "$OPCACHE_MEM_USAGE" ]; then
+                echo "<pre>$OPCACHE_MEM_USAGE</pre>"
+            fi
+        else
+            echo "<p>PHP OPcache status could not be determined.</p>" # Changed message
+        fi
+
+    else
+        echo "<p>PHP is not installed on this server.</p>"
+    fi
+    close_html_section
+
+    # 11. Hosted Domains and SSL Status
+    print_html_section_header "11. Hosted Domains and SSL Status"
+    explain_html_section "This section attempts to identify domains and subdomains hosted on this server and their associated SSL/TLS configuration status. This is a best-effort overview based on readable web server configuration files. A comprehensive and definitive list typically requires root access."
+    echo "<table>"
+    echo "    <thead><tr><th>Domain/Subdomain</th><th>SSL Status</th><th>Configuration File</th></tr></thead>"
+    echo "    <tbody>"
+    
+    DOMAIN_SSL_ROWS=""
+    APACHE_CONFIG_DIRS="/etc/apache2/sites-available /etc/apache2/sites-enabled"
+    NGINX_CONFIG_DIRS="/etc/nginx/sites-available /etc/nginx/sites-enabled /etc/nginx/conf.d"
+
+    SUDO_CMD=""
+    if $HAS_SUDO_ACCESS; then
+        SUDO_CMD="sudo"
+    fi
+
+    # Process Apache configurations
+    APACHE_COLLECTED_ROWS=""
+    for config_dir in $APACHE_CONFIG_DIRS; do
+        # Use $SUDO_CMD directly
+        FIND_CMD="$SUDO_CMD find \"$config_dir\" -maxdepth 1 -type f -name \"*.conf\" -perm /u+r,g+r,o+r 2>/dev/null"
+        CONFIG_FILES=$(eval "$FIND_CMD")
+
+        # Use a subshell to collect rows for this config_dir
+        CURRENT_DIR_ROWS=$(echo "$CONFIG_FILES" | while read -r config_file; do
+            GREP_DOMAINS_CMD="$SUDO_CMD grep -E '^\s*(ServerName|ServerAlias)\s+' \"$config_file\" 2>/dev/null"
+            DOMAINS=$(eval "$GREP_DOMAINS_CMD" | awk '{print $2}' | sed 's#;##g' | tr '\n' ' ')
+            
+            GREP_SSL_CMD="$SUDO_CMD grep -E 'SSLEngine on|SSLCertificateFile|SSLCertificateKeyFile|listen\s+443\s+ssl' \"$config_file\" > /dev/null 2>&1; echo \$?"
+            SSL_PRESENT=$(eval "$GREP_SSL_CMD")
+            
+            CURRENT_SSL_STATUS="No SSL"
+            if [ "$SSL_PRESENT" -eq 0 ]; then
+                CURRENT_SSL_STATUS="SSL Configured"
+            fi
+
+            if [ -n "$DOMAINS" ]; then
+                for domain in $DOMAINS; do
+                    echo "        <tr><td>$domain</td><td>$CURRENT_SSL_STATUS</td><td>$config_file</td></tr>"
+                done
+            elif [ "$SSL_PRESENT" -eq 0 ]; then
+                echo "        <tr><td>N/A (SSL Configured)</td><td>$CURRENT_SSL_STATUS</td><td>$config_file</td></tr>"
+            fi
+        done)
+        APACHE_COLLECTED_ROWS="${APACHE_COLLECTED_ROWS}${CURRENT_DIR_ROWS}"
+    done
+    DOMAIN_SSL_ROWS="${DOMAIN_SSL_ROWS}${APACHE_COLLECTED_ROWS}"
+
+
+    # Process Nginx configurations (similar logic)
+    NGINX_COLLECTED_ROWS=""
+    for config_dir in $NGINX_CONFIG_DIRS; do
+        FIND_CMD="$SUDO_CMD find \"$config_dir\" -maxdepth 1 -type f -name \"*.conf\" -o -name \"*.nginx\" -perm /u+r,g+r,o+r 2>/dev/null"
+        CONFIG_FILES=$(eval "$FIND_CMD")
+
+        CURRENT_DIR_ROWS=$(echo "$CONFIG_FILES" | while read -r config_file; do
+            GREP_DOMAINS_CMD="$SUDO_CMD grep -E '^\s*server_name\s+[^;]+;' \"$config_file\" 2>/dev/null"
+            DOMAINS=$(eval "$GREP_DOMAINS_CMD" | awk '{for(i=2;i<=NF;i++) print $i}' | sed 's#;##g' | tr '\n' ' ')
+            
+            GREP_SSL_CMD="$SUDO_CMD grep -E 'listen\s+443\s+ssl|ssl_certificate|ssl_trusted_certificate' \"$config_file\" > /dev/null 2>&1; echo \$?"
+            SSL_PRESENT=$(eval "$GREP_SSL_CMD")
+
+            CURRENT_SSL_STATUS="No SSL"
+            if [ "$SSL_PRESENT" -eq 0 ]; then
+                CURRENT_SSL_STATUS="SSL Configured"
+            fi
+
+            if [ -n "$DOMAINS" ]; then
+                for domain in $DOMAINS; do
+                    echo "        <tr><td>$domain</td><td>$CURRENT_SSL_STATUS</td><td>$config_file</td></tr>"
+                done
+            elif [ "$SSL_PRESENT" -eq 0 ]; then
+                echo "        <tr><td>N/A (SSL Configured)</td><td>$CURRENT_SSL_STATUS</td><td>$config_file</td></tr>"
+            fi
+        done)
+        NGINX_COLLECTED_ROWS="${NGINX_COLLECTED_ROWS}${CURRENT_DIR_ROWS}"
+    done
+    DOMAIN_SSL_ROWS="${DOMAIN_SSL_ROWS}${NGINX_COLLECTED_ROWS}"
+
+
+    if [ -n "$DOMAIN_SSL_ROWS" ]; then
+        echo -e "$DOMAIN_SSL_ROWS"
+    else
+        echo "        <tr><td colspan='3'>No domains with web server configurations found.</td></tr>"
+    fi
+    echo "    </tbody>"
+    echo "</table>"
+    close_html_section
+
+    # 12. Recent System Log Entries (Errors/Warnings)
+    print_html_section_header "12. Recent System Log Entries (Errors/Warnings)"
+    explain_html_section "This provides a quick look at recent error or warning messages from the system logs. This summary helps us quickly spot any critical issues that might need immediate attention, ensuring proactive problem-solving."
+    echo "<table>"
+    echo "    <thead><tr><th>Timestamp</th><th>Hostname</th><th>Process/PID</th><th>Message</th></tr></thead>"
+    echo "    <tbody>"
+    LOG_ENTRIES=""
+    if command -v journalctl > /dev/null 2>&1; then
+        journalctl -p err -p warning -n 20 --output=short-iso 2>/dev/null | while IFS= read -r line; do
+            if [ -z "$line" ]; then continue; fi
+
+            timestamp_full=$(echo "$line" | awk '{print $1}')
+            hostname_log=$(echo "$line" | awk '{print $2}')
+            process_pid_raw=$(echo "$line" | awk '{print $3}')
+            message_log=$(echo "$line" | cut -d' ' -f4-)
+
+            date_part=$(echo "$timestamp_full" | cut -d'T' -f1)
+            time_part=$(echo "$timestamp_full" | cut -d'T' -f2 | cut -d'+' -f1)
+
+            process_name=$(echo "$process_pid_raw" | sed -E 's/\[[0-9]+\]:$//' | sed 's/:$//')
+            pid=$(echo "$process_pid_raw" | grep -oP '\[\K[0-9]+(?=\]:$)' || echo "N/A")
+
+            DISPLAY_PROCESS_PID="${process_name}"
+            if [ "$pid" != "N/A" ]; then
+                DISPLAY_PROCESS_PID="${process_name}[${pid}]"
+            fi
+
+            LOG_ENTRIES="${LOG_ENTRIES}        <tr><td>${date_part} ${time_part}</td><td>${hostname_log}</td><td>${DISPLAY_PROCESS_PID}</td><td>${message_log}</td></tr>\n"
+        done
+    fi
+
+    if [ -n "$LOG_ENTRIES" ]; then
+        echo -e "$LOG_ENTRIES"
+    else
+        echo "        <tr><td colspan='4'>No recent error/warning logs found.</td></tr>" # Changed message
+    fi
+    echo "    </tbody>"
+    echo "</table>"
+    close_html_section
+
+    print_html_footer
+
+} > "$REPORT_FILE" # End of output redirection
+
+echo "Report generation complete. Check '$REPORT_FILE' for details."
+echo "Remember to review the content and tailor the explanations further for your specific audience."
